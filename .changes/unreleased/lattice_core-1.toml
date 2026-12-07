@@ -1,4 +1,4 @@
-project = "lattice_core"
+package = "lattice_core"
 kind = "Fixed"
 body = """
 Reject invalid version-vector JSON envelopes and negative clocks
