@@ -199,42 +199,12 @@ pub fn to_json(vector: VersionVector) -> json.Json {
 /// Decode a VersionVector from a JSON string produced by `to_json`.
 ///
 /// Returns `Ok(VersionVector)` on success, or `Error(json.DecodeError)` if
-/// the input is not a valid version-vector JSON envelope.
+/// the input is not a valid version-vector JSON envelope or contains a
+/// negative clock. Explicit zero clocks are preserved.
 pub fn from_json(
   json_string: String,
 ) -> Result(VersionVector, json.DecodeError) {
-  let state_decoder = {
-    use state <- decode.field("state", {
-      use clocks <- decode.field(
-        "clocks",
-        decode.dict(replica_id.decoder(), decode.int),
-      )
-      decode.success(VersionVector(dict: clocks))
-    })
-    decode.success(state)
-  }
-  let envelope_decoder = {
-    use type_tag <- decode.field("type", decode.string)
-    use version <- decode.field("v", decode.int)
-    decode.success(#(type_tag, version))
-  }
-  case json.parse(from: json_string, using: envelope_decoder) {
-    Error(e) -> Error(e)
-    Ok(#(type_tag, version)) ->
-      case type_tag == "version_vector" && version == 1 {
-        True -> json.parse(from: json_string, using: state_decoder)
-        False ->
-          Error(
-            json.UnableToDecode([
-              decode.DecodeError(
-                expected: "type=version_vector and v=1",
-                found: type_tag <> " v=" <> int.to_string(version),
-                path: [],
-              ),
-            ]),
-          )
-      }
-  }
+  json.parse(from: json_string, using: decoder())
 }
 
 /// A JSON decoder for VersionVector values.
@@ -242,17 +212,45 @@ pub fn from_json(
 /// Decodes the self-describing envelope format produced by `to_json`.
 /// Useful as a building block in `from_json` decoders when a VersionVector
 /// is embedded inline within another JSON structure.
+/// Requires `type=version_vector`, `v=1`, and non-negative clocks.
+/// Explicit zero clocks are preserved.
 pub fn decoder() -> decode.Decoder(VersionVector) {
-  use _type <- decode.field("type", decode.string)
-  use _v <- decode.field("v", decode.int)
-  use clocks <- decode.field("state", {
-    use clocks <- decode.field(
-      "clocks",
-      decode.dict(replica_id.decoder(), decode.int),
-    )
-    decode.success(clocks)
+  use #(type_tag, version) <- decode.then({
+    use type_tag <- decode.field("type", decode.string)
+    use version <- decode.field("v", decode.int)
+    decode.success(#(type_tag, version))
   })
-  decode.success(VersionVector(dict: clocks))
+  case type_tag == "version_vector" && version == 1 {
+    False ->
+      decode.failure(new(), "type=version_vector and v=1")
+      |> decode.map_errors(fn(_) {
+        [
+          decode.DecodeError(
+            expected: "type=version_vector and v=1",
+            found: type_tag <> " v=" <> int.to_string(version),
+            path: [],
+          ),
+        ]
+      })
+    True -> {
+      let non_negative_int =
+        decode.int
+        |> decode.then(fn(clock) {
+          case clock >= 0 {
+            True -> decode.success(clock)
+            False -> decode.failure(clock, "a non-negative integer")
+          }
+        })
+      use clocks <- decode.field("state", {
+        use clocks <- decode.field(
+          "clocks",
+          decode.dict(replica_id.decoder(), non_negative_int),
+        )
+        decode.success(clocks)
+      })
+      decode.success(VersionVector(dict: clocks))
+    }
+  }
 }
 
 /// Extract the internal clock dictionary from a VersionVector.
