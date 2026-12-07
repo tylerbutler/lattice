@@ -291,6 +291,20 @@ pub fn sequence_from_json_negative_counter_rejected_test() {
   let assert Error(_) = sequence.from_json(payload, decode.string)
 }
 
+pub fn sequence_from_json_invalid_frontier_rejected_test() {
+  use frontier <- list.each([
+    "{\"type\":\"g_counter\",\"v\":1,\"state\":{\"clocks\":{}}}",
+    "{\"type\":\"version_vector\",\"v\":2,\"state\":{\"clocks\":{}}}",
+    "{\"type\":\"version_vector\",\"v\":1,\"state\":{\"clocks\":{\"A\":-1}}}",
+  ])
+  let payload =
+    "{\"type\":\"sequence\",\"v\":1,\"state\":{\"self_id\":\"A\",\"counter\":0,\"frontier\":"
+    <> frontier
+    <> ",\"forwardings\":[],\"segments\":[]}}"
+
+  let assert Error(_) = sequence.from_json(payload, decode.string)
+}
+
 pub fn sequence_from_json_negative_item_id_counter_rejected_test() {
   let payload =
     "{\"type\":\"sequence\",\"v\":1,\"state\":{\"self_id\":\"A\",\"counter\":1,\"frontier\":"

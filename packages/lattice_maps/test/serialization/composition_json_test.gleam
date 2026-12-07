@@ -1,6 +1,7 @@
 import gleam/dynamic/decode
 import gleam/json
 import gleam/list
+import gleam/string
 import lattice_core/replica_id
 import lattice_maps/crdt
 import lattice_maps/lww_map
@@ -298,6 +299,30 @@ pub fn legacy_or_map_import_is_explicit_and_readd_resets_initial_generation_test
   let assert Error(_) = or_map.delta_from_json(delta_v1)
   let assert Error(_) = lww_map.from_json(legacy_lww(json.string("x")))
   Nil
+}
+
+pub fn legacy_or_map_import_validates_embedded_remove_bounds_test() {
+  let snapshot = legacy_or_snapshot()
+  let valid =
+    string.replace(
+      snapshot,
+      "\"remove_bounds\":{}",
+      "\"remove_bounds\":{\"key\":{\"type\":\"version_vector\",\"v\":1,\"state\":{\"clocks\":{\"old\":0}}}}",
+    )
+  let assert Ok(_) =
+    or_map.import_legacy(valid, crdt.OrSetSpec, decode.string, rid("fresh"))
+
+  use invalid <- list.each([
+    string.replace(
+      valid,
+      "\"type\":\"version_vector\"",
+      "\"type\":\"g_counter\"",
+    ),
+    string.replace(valid, "\"v\":1", "\"v\":999"),
+    string.replace(valid, "\"old\":0", "\"old\":-1"),
+  ])
+  let assert Error(_) =
+    or_map.import_legacy(invalid, crdt.OrSetSpec, decode.string, rid("fresh"))
 }
 
 fn modern_or_wire(
