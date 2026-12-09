@@ -577,6 +577,11 @@ invariants that can't be derived.
 
 ## Troubleshooting
 
+When upgrading the [documentation audit workflow](.github/workflows/docs-sync.md),
+regenerate its lockfile with `gh aw compile docs-sync`. Do not update the
+`github/gh-aw-actions/setup` pin on its own: the setup action supplies the scripts
+that the compiler version expects.
+
 ```bash
 # Clean all build artifacts
 just clean
