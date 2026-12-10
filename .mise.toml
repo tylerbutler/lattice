@@ -5,7 +5,7 @@ gleam = "1.19.2"
 just = "1.38.0"
 rebar = "3.28.0"
 node = "24"
-"github:tylerbutler/trellis" = "1.6.1"
+"github:tylerbutler/trellis" = "1.8.2"
 
 [env]
 LC_ALL = "en_US.UTF-8"
