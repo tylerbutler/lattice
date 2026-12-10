@@ -12,7 +12,7 @@ Ensure you have the following installed:
 | Gleam | 1.19.2 | Compiler and tooling |
 | just | 1.38.0+ | Task runner (thin delegation layer) |
 | Rebar3 | 3.28.0 | Build Erlang dependencies of the audit tooling |
-| [trellis](https://github.com/tylerbutler/trellis) | 1.6.1 | Workspace CLI: task fan-out, changelog, versioning, publishing |
+| [trellis](https://github.com/tylerbutler/trellis) | 1.8.2 | Workspace CLI: task fan-out, changelog, versioning, publishing |
 | [licence_audit](https://licence-audit.tylerbutler.com) | Git `main` (locked commit) | Development dependency for licence, vulnerability, and SBOM commands |
 
 Use [mise](https://mise.jdx.dev/) — `.mise.toml` is the single source for the
